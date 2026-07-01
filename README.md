@@ -3,9 +3,40 @@
 [![CI](https://github.com/PlatformStackPulse/tf-atom-sqs-queue-policy-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/PlatformStackPulse/tf-atom-sqs-queue-policy-aws/actions/workflows/ci.yml)
 ![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.6.0-blueviolet)
 
-## Purpose
+Terraform atom that attaches a resource-based (IAM) policy to an existing AWS SQS queue.
 
-Terraform atom: AWS SQS Queue Policy - attaches a resource-based policy to a queue.
+## Features
+
+- Attaches a JSON resource-based policy to an existing SQS queue via `aws_sqs_queue_policy`.
+- Conditional creation via the tf-label `enabled` flag — set `enabled = false` to provision nothing.
+- Standard tf-label context chaining (`namespace`, `stage`, `name`, `context`, ...) for consistent naming/tagging across the atom fleet.
+- Input validation: both `queue_url` and `policy` are required and must be non-empty.
+
+## Usage
+
+```hcl
+module "sqs_queue_policy" {
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-sqs-queue-policy-aws.git?ref=v1.0.0"
+
+  namespace = "eg"
+  stage     = "prod"
+  name      = "orders"
+
+  queue_url = module.orders_queue.queue_url
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "AllowSNSPublish"
+        Effect    = "Allow"
+        Principal = { Service = "sns.amazonaws.com" }
+        Action    = "sqs:SendMessage"
+        Resource  = module.orders_queue.queue_arn
+      }
+    ]
+  })
+}
+```
 
 ## Module Documentation
 
@@ -65,3 +96,18 @@ Terraform atom: AWS SQS Queue Policy - attaches a resource-based policy to a que
 |------|-------------|
 | <a name="output_enabled"></a> [enabled](#output\_enabled) | Whether the module is enabled |
 <!-- END_TF_DOCS -->
+
+## Tests
+
+Unit tests use the Terraform test framework with a mock AWS provider (no real
+AWS calls). They assert on plan-known values only — the module `enabled` flag,
+the planned resource count, and input pass-throughs.
+
+```bash
+# Run unit tests (mock provider, no credentials required)
+terraform init -backend=false
+terraform test -test-directory=tests/unit
+
+# Or via the Makefile
+make test-unit
+```
