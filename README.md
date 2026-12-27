@@ -22,7 +22,7 @@ Terraform atom that attaches a resource-based (IAM) policy to an existing AWS SQ
 
 ```hcl
 module "sqs_queue_policy" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-sqs-queue-policy-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-sqs-queue-policy-aws.git?ref=v1.1.0"
 
   namespace = "eg"
   stage     = "prod"
